@@ -1,0 +1,6 @@
+{
+  "name": "Ani Sajin Portfolio Hero",
+  "description": "A highly polished, exact recreation of the Ani Sajin portfolio hero section with interactive navigation, live location/time clock, pixel typography, contact submission, and rich purple styling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
