@@ -269,7 +269,7 @@ export default function InfoModal({ tabName, isOpen, onClose, leadsCount = 0, th
 
       case "Contact":
       case "Leads":
-        // View submitted leads directly - a delightful feature!
+        // View submitted leads and contact messages directly
         const leadsList = (() => {
           try {
             return JSON.parse(localStorage.getItem("portfolio_leads") || "[]");
@@ -278,55 +278,98 @@ export default function InfoModal({ tabName, isOpen, onClose, leadsCount = 0, th
           }
         })();
 
+        const contactsList = (() => {
+          try {
+            return JSON.parse(localStorage.getItem("portfolio_contacts") || "[]");
+          } catch {
+            return [];
+          }
+        })();
+
         return (
-          <div className="space-y-6">
+          <div className="space-y-8">
             <div className="flex items-center space-x-3 mb-2">
-              {tabName === "Leads" ? (
-                <Terminal className="text-fuchsia-500" size={24} />
-              ) : (
-                <Sparkles className="text-fuchsia-500" size={24} />
-              )}
+              <Terminal className="text-fuchsia-500" size={24} />
               <h3 className={`text-xl font-semibold font-outfit ${isLight ? "text-neutral-900" : "text-white"}`}>
-                {tabName === "Leads" ? "Submitted Leads Console" : "Get In Touch Directly"}
+                Lead Hub & Messages Console
               </h3>
             </div>
             <p className={`${isLight ? "text-neutral-600" : "text-neutral-400"} text-sm font-outfit`}>
-              {tabName === "Leads"
-                ? "Here are the email leads that have been registered using the 'Let's Build Together' portal."
-                : "You can write directly to anisajin29@gmail.com or fill out the lead portal. See your submissions below!"}
+              Review direct inquiries logged from the contact form and email newsletter subscribers stored locally.
             </p>
 
-            <div className={`rounded-2xl p-5 space-y-4 border ${
-              isLight ? "bg-fuchsia-50/10 border-fuchsia-100" : "bg-neutral-900/60 border-neutral-800"
-            }`}>
-              <h4 className={`text-sm font-medium font-outfit border-b pb-2 ${
-                isLight ? "text-neutral-900 border-neutral-100" : "text-white border-neutral-800"
+            {/* Direct Messages Section */}
+            <div className="space-y-4">
+              <h4 className={`text-xs font-mono uppercase tracking-widest border-b pb-2 ${
+                isLight ? "text-neutral-800 border-neutral-100" : "text-white border-neutral-800"
               }`}>
-                Active Client Database ({leadsList.length} submissions)
+                Direct Inquiries ({contactsList.length})
               </h4>
-              
-              {leadsList.length === 0 ? (
-                <div className={`flex flex-col items-center justify-center py-8 space-y-2 ${isLight ? "text-neutral-400" : "text-neutral-600"}`}>
-                  <HelpCircle size={24} />
-                  <p className="text-xs font-outfit text-center">No leads registered yet. Try entering your email in the box!</p>
+              {contactsList.length === 0 ? (
+                <div className={`flex flex-col items-center justify-center py-6 space-y-2 border border-dashed rounded-2xl ${
+                  isLight ? "bg-neutral-50/50 border-neutral-200 text-neutral-400" : "bg-neutral-950/20 border-neutral-850 text-neutral-600"
+                }`}>
+                  <HelpCircle size={20} />
+                  <p className="text-xs font-outfit">No direct messages logged yet. Try sending a message using the form!</p>
                 </div>
               ) : (
-                <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
-                  {leadsList.map((lead: any, iIdx: number) => (
-                    <div key={iIdx} className={`flex items-center justify-between text-xs p-3 rounded-xl border transition-colors ${
+                <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+                  {contactsList.map((msg: any, iIdx: number) => (
+                    <div key={iIdx} className={`p-4 rounded-2xl border transition-all text-left ${
                       isLight 
-                        ? "bg-white border-neutral-200 hover:border-fuchsia-400" 
-                        : "bg-neutral-950 border-neutral-850 hover:border-fuchsia-500/10"
+                        ? "bg-white border-neutral-200 hover:border-fuchsia-300" 
+                        : "bg-neutral-900/40 border-neutral-850 hover:border-fuchsia-950/40"
                     }`}>
-                      <span className={`font-mono font-medium ${isLight ? "text-neutral-800" : "text-neutral-200"}`}>{lead.email}</span>
-                      <span className="text-neutral-500 text-[10px] font-mono">
-                        {new Date(lead.timestamp).toLocaleDateString()} at {new Date(lead.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <div className="flex justify-between items-start mb-2 flex-wrap gap-2">
+                        <div>
+                          <p className={`text-xs font-bold font-outfit ${isLight ? "text-neutral-900" : "text-white"}`}>{msg.name}</p>
+                          <p className="text-[10px] font-mono text-fuchsia-500">{msg.email}</p>
+                        </div>
+                        <span className="text-neutral-500 text-[9px] font-mono">
+                          {new Date(msg.timestamp).toLocaleDateString()} at {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      </div>
+                      <p className={`text-xs font-outfit leading-relaxed ${isLight ? "text-neutral-600" : "text-neutral-300"}`}>
+                        {msg.message}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Newsletter Subscriptions Section */}
+            <div className="space-y-4 pt-4 border-t border-dashed border-inherit">
+              <h4 className={`text-xs font-mono uppercase tracking-widest border-b pb-2 ${
+                isLight ? "text-neutral-800 border-neutral-100" : "text-white border-neutral-800"
+              }`}>
+                Newsletter Subscriptions ({leadsList.length})
+              </h4>
+              {leadsList.length === 0 ? (
+                <div className={`flex flex-col items-center justify-center py-6 space-y-2 border border-dashed rounded-2xl ${
+                  isLight ? "bg-neutral-50/50 border-neutral-200 text-neutral-400" : "bg-neutral-950/20 border-neutral-850 text-neutral-600"
+                }`}>
+                  <HelpCircle size={20} />
+                  <p className="text-xs font-outfit">No email subscriptions logged yet.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
+                  {leadsList.map((lead: any, iIdx: number) => (
+                    <div key={iIdx} className={`flex items-center justify-between text-xs p-3 rounded-xl border ${
+                      isLight 
+                        ? "bg-white border-neutral-200" 
+                        : "bg-neutral-900/30 border-neutral-850"
+                    }`}>
+                      <span className={`font-mono text-[11px] truncate ${isLight ? "text-neutral-800" : "text-neutral-200"}`}>{lead.email}</span>
+                      <span className="text-neutral-500 text-[8px] font-mono shrink-0 ml-2">
+                        {new Date(lead.timestamp).toLocaleDateString()}
                       </span>
                     </div>
                   ))}
                 </div>
               )}
             </div>
+
           </div>
         );
 

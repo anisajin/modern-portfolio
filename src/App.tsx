@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ShieldCheck, Github, Linkedin } from "lucide-react";
 import Header from "./components/Header";
@@ -7,6 +7,10 @@ import RightColumn from "./components/RightColumn";
 import InfoModal from "./components/InfoModal";
 import ChatConsole from "./components/ChatConsole";
 import ParticleBackground from "./components/ParticleBackground";
+import WebGLSkills from "./components/WebGLSkills";
+import ProjectsSection from "./components/ProjectsSection";
+import ExperienceSection from "./components/ExperienceSection";
+import ContactSection from "./components/ContactSection";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("Home");
@@ -15,8 +19,9 @@ export default function App() {
   const [successEmail, setSuccessEmail] = useState("");
   const [leadsCount, setLeadsCount] = useState(() => {
     try {
-      const existing = localStorage.getItem("portfolio_leads") || "[]";
-      return JSON.parse(existing).length;
+      const existingLeads = JSON.parse(localStorage.getItem("portfolio_leads") || "[]").length;
+      const existingContacts = JSON.parse(localStorage.getItem("portfolio_contacts") || "[]").length;
+      return existingLeads + existingContacts;
     } catch {
       return 0;
     }
@@ -40,24 +45,63 @@ export default function App() {
     }
   };
 
+  // Setup intersection observer to sync scroll state with the header active indicator
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            setActiveTab((prev) => {
+              if (prev === "Home" || prev === "Skills" || prev === "Projects" || prev === "Experience" || prev === "Contact") {
+                if (id === "skills") return "Skills";
+                if (id === "projects") return "Projects";
+                if (id === "experience") return "Experience";
+                if (id === "contact") return "Contact";
+              }
+              return prev;
+            });
+          } else {
+            // Scroll offset check
+            if (window.scrollY < 200) {
+              setActiveTab((prev) => {
+                if (prev === "Home" || prev === "Skills" || prev === "Projects" || prev === "Experience" || prev === "Contact") {
+                  return "Home";
+                }
+                return prev;
+              });
+            }
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+
+    const skillsEl = document.getElementById("skills");
+    const projectsEl = document.getElementById("projects");
+    const experienceEl = document.getElementById("experience");
+    const contactEl = document.getElementById("contact");
+    if (skillsEl) observer.observe(skillsEl);
+    if (projectsEl) observer.observe(projectsEl);
+    if (experienceEl) observer.observe(experienceEl);
+    if (contactEl) observer.observe(contactEl);
+
+    return () => {
+      if (skillsEl) observer.unobserve(skillsEl);
+      if (projectsEl) observer.unobserve(projectsEl);
+      if (experienceEl) observer.unobserve(experienceEl);
+      if (contactEl) observer.unobserve(contactEl);
+    };
+  }, []);
+
   // Scroll/focus trigger on clicking "Let's Connect"
   const handleConnectClick = () => {
-    const inputEl = document.querySelector('input[type="email"]') as HTMLInputElement;
+    const inputEl = document.getElementById("contact");
     if (inputEl) {
-      inputEl.focus();
-      // Scroll to input container on mobile/tablet view
-      inputEl.scrollIntoView({ behavior: "smooth", block: "center" });
-
-      // Highlight the card temporary with a pulse
-      const cardEl = inputEl.closest(".glow-card");
-      if (cardEl) {
-        cardEl.classList.add("ring-2", "ring-fuchsia-500", "scale-102");
-        setTimeout(() => {
-          cardEl.classList.remove("ring-2", "ring-fuchsia-500", "scale-102");
-        }, 1200);
-      }
+      inputEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      const nameInput = inputEl.querySelector('input[type="text"]') as HTMLInputElement;
+      if (nameInput) nameInput.focus();
     } else {
-      // Fallback
       setActiveTab("Contact");
     }
   };
@@ -66,14 +110,25 @@ export default function App() {
     setSuccessEmail(email);
     setShowSuccessToast(true);
     try {
-      const existing = localStorage.getItem("portfolio_leads") || "[]";
-      setLeadsCount(JSON.parse(existing).length);
+      const existingLeads = JSON.parse(localStorage.getItem("portfolio_leads") || "[]").length;
+      const existingContacts = JSON.parse(localStorage.getItem("portfolio_contacts") || "[]").length;
+      setLeadsCount(existingLeads + existingContacts);
     } catch {
       // Ignore
     }
     setTimeout(() => {
       setShowSuccessToast(false);
     }, 5000);
+  };
+
+  const handleContactSuccess = () => {
+    try {
+      const existingLeads = JSON.parse(localStorage.getItem("portfolio_leads") || "[]").length;
+      const existingContacts = JSON.parse(localStorage.getItem("portfolio_contacts") || "[]").length;
+      setLeadsCount(existingLeads + existingContacts);
+    } catch {
+      // Ignore
+    }
   };
 
   const handleModalClose = () => {
@@ -83,7 +138,7 @@ export default function App() {
   const isLight = theme === "light";
 
   return (
-    <div className={`relative min-h-screen flex flex-col justify-between overflow-x-hidden font-sans transition-colors duration-500 ${
+    <div className={`relative min-h-screen flex flex-col overflow-x-hidden font-sans transition-colors duration-500 ${
       isLight ? "bg-[#fafafc] text-neutral-800" : "bg-[#030303] text-white"
     }`}>
       
@@ -94,8 +149,33 @@ export default function App() {
       <Header
         activeTab={activeTab === "Home" ? "Home" : activeTab}
         setActiveTab={(tab) => {
-          if (tab === "Home") {
+          if (tab === "Skills") {
+            setActiveTab("Skills");
+            const el = document.getElementById("skills");
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else if (tab === "Projects") {
+            setActiveTab("Projects");
+            const el = document.getElementById("projects");
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else if (tab === "Experience") {
+            setActiveTab("Experience");
+            const el = document.getElementById("experience");
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else if (tab === "Contact") {
+            setActiveTab("Contact");
+            const el = document.getElementById("contact");
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else if (tab === "Home") {
             setActiveTab("Home");
+            window.scrollTo({ top: 0, behavior: "smooth" });
           } else {
             setActiveTab(tab);
           }
@@ -146,6 +226,18 @@ export default function App() {
           />
         </div>
       </main>
+
+      {/* Interactive Projects Section */}
+      <ProjectsSection theme={theme} />
+
+      {/* Interactive Experience Section */}
+      <ExperienceSection theme={theme} />
+
+      {/* Interactive WebGL Skills Section */}
+      <WebGLSkills theme={theme} />
+
+      {/* Interactive Contact Section */}
+      <ContactSection theme={theme} onSuccess={handleContactSuccess} />
 
       {/* Footer & Lead Hub indicator */}
       <footer className={`w-full max-w-7xl mx-auto px-6 sm:px-12 md:px-24 pb-8 z-10 flex flex-col sm:flex-row items-center justify-between gap-4 font-outfit text-[11px] md:text-xs transition-colors duration-500 ${
@@ -198,10 +290,10 @@ export default function App() {
 
       {/* Interactive Overlay Modal Popups for Nav Sections */}
       <AnimatePresence>
-        {activeTab !== "Home" && (
+        {activeTab !== "Home" && activeTab !== "Skills" && activeTab !== "Projects" && activeTab !== "Experience" && activeTab !== "Contact" && (
           <InfoModal
             tabName={activeTab}
-            isOpen={activeTab !== "Home"}
+            isOpen={activeTab !== "Home" && activeTab !== "Skills" && activeTab !== "Projects" && activeTab !== "Experience" && activeTab !== "Contact"}
             onClose={handleModalClose}
             leadsCount={leadsCount}
             theme={theme}
