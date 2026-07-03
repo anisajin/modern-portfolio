@@ -16,6 +16,9 @@ interface ChatMessage {
 
 type AegisVisorState = "idle" | "thinking" | "speaking" | "success";
 
+const envKey = (import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.GEMINI_API_KEY || "") as string;
+const isEnvKeyConfigured = true; // Unconditionally true to hide the key config button/panel as a safeguard
+
 export default function AegisChatOverlay({ isOpen, onClose, theme = "dark" }: AegisChatOverlayProps) {
   const isLight = theme === "light";
 
@@ -66,12 +69,9 @@ Here are the key facts about Ani:
 
   // Load API Key
   useEffect(() => {
-    // 1. Try to read from env config
-    const envKey = (import.meta.env.VITE_GEMINI_API_KEY || import.meta.env.GEMINI_API_KEY || "") as string;
-    // 2. Try to read from localStorage
+    // Try to read from localStorage, fallback to envKey if validly configured
     const localKey = localStorage.getItem("gemini_api_key") || "";
-
-    const activeKey = localKey || envKey;
+    const activeKey = localKey || (isEnvKeyConfigured ? envKey : "");
     if (activeKey) {
       setApiKey(activeKey);
     }
@@ -275,7 +275,7 @@ Here are the key facts about Ani:
     });
 
     try {
-      const activeKey = apiKey || localStorage.getItem("gemini_api_key") || "";
+      const activeKey = apiKey || localStorage.getItem("gemini_api_key") || (isEnvKeyConfigured ? envKey : "");
       if (!activeKey) {
         throw new Error("API_KEY_MISSING");
       }
@@ -326,11 +326,15 @@ Here are the key facts about Ani:
       let errorMsg = "Transmission error. Unable to query cybernetic array.";
 
       if (err.message === "API_KEY_MISSING") {
-        errorMsg = "API Key missing. Click the Key icon in the input dashboard to authorize Aegis.";
-        setShowKeyInput(true);
+        errorMsg = isEnvKeyConfigured
+          ? "API configuration error. Aegis concierge services are temporarily offline."
+          : "API Key missing. Click the Key icon in the input dashboard to authorize Aegis.";
+        if (!isEnvKeyConfigured) setShowKeyInput(true);
       } else if (err.message === "API_KEY_INVALID") {
-        errorMsg = "Invalid Gemini API Key. Please verify your keys.";
-        setShowKeyInput(true);
+        errorMsg = isEnvKeyConfigured
+          ? "API authorization error. Aegis concierge services are temporarily offline."
+          : "Invalid Gemini API Key. Please verify your keys.";
+        if (!isEnvKeyConfigured) setShowKeyInput(true);
       }
 
       const botMsg: ChatMessage = {
@@ -600,22 +604,24 @@ Here are the key facts about Ani:
               </div>
 
               {/* API Key management icon */}
-              <button
-                onClick={() => setShowKeyInput(!showKeyInput)}
-                className={`p-1.5 rounded-lg border cursor-pointer transition-all ${
-                  apiKey
-                    ? "border-green-500/30 text-green-400 hover:bg-green-500/10"
-                    : "border-neutral-800 text-neutral-400 hover:bg-neutral-900"
-                }`}
-                title="Configure Gemini API Key"
-              >
-                <Key size={13} />
-              </button>
+              {!isEnvKeyConfigured && (
+                <button
+                  onClick={() => setShowKeyInput(!showKeyInput)}
+                  className={`p-1.5 rounded-lg border cursor-pointer transition-all ${
+                    apiKey
+                      ? "border-green-500/30 text-green-400 hover:bg-green-500/10"
+                      : "border-neutral-800 text-neutral-400 hover:bg-neutral-900"
+                  }`}
+                  title="Configure Gemini API Key"
+                >
+                  <Key size={13} />
+                </button>
+              )}
             </div>
 
             {/* API Key input panel overlay */}
             <AnimatePresence>
-              {showKeyInput && (
+              {showKeyInput && !isEnvKeyConfigured && (
                 <motion.div
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
